@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yes Tea POS | ระบบขายหน้าร้านคาเฟ่และชานมไข่มุก</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Prompt', 'sans-serif'], mono: ['JetBrains Mono', 'monospace'] },
+                    colors: {
+                        tea: {
+                            matcha: '#3A6B4C', matchaDark: '#2A5038', matchaLight: '#EBF3EE',
+                            cream: '#FAF7F2', sand: '#F2ECE1', brown: '#5C4033',
+                            brownLight: '#8C6A58', caramel: '#C88A4B'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-tea-cream text-tea-brown font-sans h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- Top Navigation -->
+    <header class="bg-white border-b border-tea-sand px-4 lg:px-6 h-16 flex items-center justify-between shrink-0 shadow-sm z-20">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-tea-matcha text-white flex items-center justify-center shadow-md shadow-tea-matcha/20">
+                <i data-lucide="cup-soda" class="w-6 h-6"></i>
+            </div>
+            <div>
+                <div class="flex items-center gap-1.5">
+                    <span class="text-xl font-bold tracking-tight text-tea-brown">Yes Tea</span>
+                    <span class="text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-tea-matchaLight text-tea-matcha">POS</span>
+                </div>
+                <p class="text-xs text-tea-brownLight hidden sm:block">Crafted Tea &amp; Matcha Bar</p>
+            </div>
+        </div>
+
+        <div class="flex items-center bg-tea-cream p-1 rounded-xl border border-tea-sand">
+            <button id="tab-pos" type="button" onclick="switchView('pos')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all bg-tea-matcha text-white shadow-sm cursor-pointer">
+                <i data-lucide="store" class="w-4 h-4"></i><span>หน้าขายสินค้า</span>
+            </button>
+            <button id="tab-history" type="button" onclick="switchView('history')" class="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all text-tea-brownLight hover:text-tea-brown cursor-pointer">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i><span>ประวัติการขาย / สรุปยอด</span>
+            </button>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="hidden md:flex flex-col items-end">
+                <span id="live-time" class="text-sm font-bold text-tea-brown font-mono">00:00:00</span>
+                <span id="live-date" class="text-xs text-tea-brownLight">กำลังโหลดวันที่...</span>
+            </div>
+            <div class="h-8 w-[1px] bg-tea-sand hidden md:block"></div>
+            <div class="flex items-center gap-2.5 bg-tea-cream px-3 py-1.5 rounded-xl border border-tea-sand">
+                <div class="w-7 h-7 rounded-lg bg-tea-caramel/20 text-tea-caramel flex items-center justify-center">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                </div>
+                <div class="hidden sm:block text-left">
+                    <p class="text-xs font-semibold text-tea-brown leading-tight">Cashier: Admin</p>
+                    <p class="text-[10px] text-tea-matcha font-medium flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-tea-matcha inline-block"></span> ระบบพร้อมขาย
+                    </p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- POS View -->
+    <main id="view-pos" class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+        <section class="flex-1 lg:w-[64%] flex flex-col h-full overflow-hidden p-4 lg:p-5 gap-4">
+            <div class="flex flex-col sm:flex-row gap-3 shrink-0">
+                <div class="relative sm:w-72 shrink-0">
+                    <i data-lucide="search" class="w-4 h-4 text-tea-brownLight absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input id="search-input" type="text" placeholder="ค้นหาเมนู (กด / เพื่อค้นหา)" autocomplete="off"
+                        class="w-full pl-10 pr-9 py-2.5 bg-white border border-tea-sand rounded-xl text-sm text-tea-brown placeholder-tea-brownLight/70 focus:outline-none focus:border-tea-matcha focus:ring-2 focus:ring-tea-matcha/15 transition-all select-text">
+                    <button id="clear-search-btn" type="button" onclick="clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-tea-brownLight hover:text-tea-brown cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div id="category-bar" class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 no-scrollbar"></div>
+            </div>
+            <div id="menu-grid" class="flex-1 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5 content-start pb-6"></div>
+        </section>
+
+        <aside class="w-full lg:w-[36%] lg:max-w-md bg-white border-t lg:border-t-0 lg:border-l border-tea-sand flex flex-col h-[52vh] lg:h-full shrink-0 shadow-xl lg:shadow-none z-10">
+            <div class="px-5 py-3.5 border-b border-tea-sand flex items-center justify-between shrink-0 bg-tea-cream/50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-lg bg-tea-matchaLight text-tea-matcha flex items-center justify-center">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                    </div>
+                    <h2 class="text-sm font-bold text-tea-brown flex items-center gap-2">
+                        รายการสั่งซื้อ
+                        <span id="order-number-badge" class="font-mono text-xs bg-tea-brown text-white px-2 py-0.5 rounded-md">Order #001</span>
+                    </h2>
+                </div>
+                <button type="button" onclick="clearCart()" class="text-xs font-medium text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg flex items-center gap-1 transition-colors cursor-pointer">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i><span>ล้างรายการ</span>
+                </button>
+            </div>
+
+            <div class="px-5 py-2.5 border-b border-tea-sand shrink-0">
+                <div class="grid grid-cols-2 gap-2 bg-tea-cream p-1 rounded-xl border border-tea-sand">
+                    <button id="type-dinein" type="button" onclick="setOrderType('Dine-in')" class="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-tea-matcha shadow-sm transition-all cursor-pointer">
+                        <i data-lucide="utensils" class="w-3.5 h-3.5"></i><span>ทานที่ร้าน (Dine-in)</span>
+                    </button>
+                    <button id="type-takeaway" type="button" onclick="setOrderType('Takeaway')" class="flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs font-semibold text-tea-brownLight hover:text-tea-brown transition-all cursor-pointer">
+                        <i data-lucide="shopping-bag" class="w-3.5 h-3.5"></i><span>กลับบ้าน (Takeaway)</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="cart-items-container" class="flex-1 overflow-y-auto px-5 py-3 space-y-3"></div>
+
+            <div class="p-4 sm:p-5 bg-tea-cream/70 border-t border-tea-sand shrink-0 space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 flex-1">
+                        <div class="relative flex-1">
+                            <i data-lucide="tag" class="w-3.5 h-3.5 text-tea-brownLight absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                            <input id="discount-input" type="number" min="0" placeholder="ส่วนลด" oninput="calculateTotals()"
+                                class="w-full pl-8 pr-2 py-1.5 bg-white border border-tea-sand rounded-lg text-xs font-medium text-tea-brown focus:outline-none focus:border-tea-matcha select-text">
+                        </div>
+                        <select id="discount-type" onchange="calculateTotals()" class="bg-white border border-tea-sand rounded-lg px-2 py-1.5 text-xs font-semibold text-tea-brown focus:outline-none focus:border-tea-matcha cursor-pointer">
+                            <option value="amount">฿</option>
+                            <option value="percent">%</option>
+                        </select>
+                    </div>
+                    <label class="flex items-center gap-2 bg-white border border-tea-sand px-2.5 py-1.5 rounded-lg cursor-pointer">
+                        <input id="vat-toggle" type="checkbox" checked onchange="calculateTotals()" class="accent-tea-matcha w-3.5 h-3.5 rounded cursor-pointer">
+                        <span class="text-xs font-medium text-tea-brown">VAT 7%</span>
+                    </label>
+                </div>
+
+                <div class="space-y-1 text-xs">
+                    <div class="flex justify-between text-tea-brownLight"><span>ยอดรวมย่อย (Subtotal)</span><span id="summary-subtotal" class="font-mono font-medium text-tea-brown">0.00 ฿</span></div>
+                    <div class="flex justify-between text-tea-brownLight"><span>ส่วนลด (Discount)</span><span id="summary-discount" class="font-mono font-medium text-red-600">-0.00 ฿</span></div>
+                    <div class="flex justify-between text-tea-brownLight"><span>ภาษีมูลค่าเพิ่ม (VAT 7%)</span><span id="summary-vat" class="font-mono font-medium text-tea-brown">0.00 ฿</span></div>
+                </div>
+
+                <div class="pt-2 border-t border-tea-sand flex items-center justify-between">
+                    <div>
+                        <span class="text-sm font-bold text-tea-brown block">ยอดสุทธิ (Grand Total)</span>
+                        <span id="summary-count" class="text-[11px] text-tea-brownLight">0 รายการ</span>
+                    </div>
+                    <span id="summary-total" class="text-2xl font-bold font-mono text-tea-matcha">0.00 ฿</span>
+                </div>
+
+                <button id="checkout-btn" type="button" onclick="openPaymentModal()" disabled
+                    class="w-full py-3.5 px-5 rounded-xl bg-tea-matcha hover:bg-tea-matchaDark disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-base shadow-lg shadow-tea-matcha/25 flex items-center justify-center gap-2 transition-all cursor-pointer">
+                    <i data-lucide="credit-card" class="w-5 h-5"></i>
+                    <span>ชำระเงิน (Checkout)</span>
+                    <kbd class="hidden lg:inline text-[10px] font-mono bg-white/20 px-1.5 py-0.5 rounded">F2</kbd>
+                </button>
+            </div>
+        </aside>
+    </main>
+
+    <!-- Sales History View -->
+    <main id="view-history" class="hidden flex-1 overflow-y-auto p-4 lg:p-8">
+        <div class="max-w-6xl mx-auto space-y-6">
+
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-tea-brown">สรุปยอดขายและประวัติบิล</h1>
+                    <p class="text-sm text-tea-brownLight">ข้อมูลถูกบันทึกในเครื่องนี้อัตโนมัติ (ไม่หายเมื่อรีเฟรช)</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <input id="history-date" type="date" onchange="onHistoryDateChange(this.value)"
+                        class="bg-white border border-tea-sand rounded-xl px-3 py-2 text-sm font-medium text-tea-brown focus:outline-none focus:border-tea-matcha cursor-pointer">
+                    <button type="button" onclick="exportCSV()" class="inline-flex items-center gap-2 bg-white hover:bg-tea-sand border border-tea-sand text-tea-brown px-4 py-2 rounded-xl text-sm font-medium transition-colors cursor-pointer">
+                        <i data-lucide="download" class="w-4 h-4"></i><span>ส่งออก CSV</span>
+                    </button>
+                    <button type="button" onclick="switchView('pos')" class="inline-flex items-center gap-2 bg-tea-matcha hover:bg-tea-matchaDark text-white px-4 py-2 rounded-xl text-sm font-medium shadow-sm transition-colors cursor-pointer">
+                        <i data-lucide="plus-circle" class="w-4 h-4"></i><span>กลับไปหน้าขาย</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                <div class="bg-white p-6 rounded-2xl border border-tea-sand shadow-sm flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-tea-matchaLight text-tea-matcha flex items-center justify-center shrink-0"><i data-lucide="banknote" class="w-7 h-7"></i></div>
+                    <div>
+                        <p class="text-xs font-medium text-tea-brownLight uppercase tracking-wider">ยอดขายรวม</p>
+                        <h3 id="kpi-revenue" class="text-2xl font-bold font-mono text-tea-brown mt-1">0.00 ฿</h3>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-tea-sand shadow-sm flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-amber-50 text-tea-caramel flex items-center justify-center shrink-0"><i data-lucide="receipt" class="w-7 h-7"></i></div>
+                    <div>
+                        <p class="text-xs font-medium text-tea-brownLight uppercase tracking-wider">จำนวนบิล <span id="kpi-void" class="normal-case text-red-500"></span></p>
+                        <h3 id="kpi-orders" class="text-2xl font-bold font-mono text-tea-brown mt-1">0 บิล</h3>
+                    </div>
+                </div>
+                <div class="bg-white p-6 rounded-2xl border border-tea-sand shadow-sm flex items-center gap-4">
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0"><i data-lucide="award" class="w-7 h-7"></i></div>
+                    <div class="min-w-0">
+                        <p class="text-xs font-medium text-tea-brownLight uppercase tracking-wider">เมนูขายดีที่สุด</p>
+                        <h3 id="kpi-bestseller" class="text-lg font-bold text-tea-brown mt-1 truncate">-</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="bg-white rounded-2xl border border-tea-sand shadow-sm p-6">
+                    <h2 class="font-bold text-tea-brown flex items-center gap-2 mb-4"><i data-lucide="wallet" class="w-4 h-4 text-tea-matcha"></i><span>ยอดตามวิธีชำระเงิน</span></h2>
+                    <div id="payment-breakdown" class="space-y-3 text-sm"></div>
+                </div>
+                <div class="bg-white rounded-2xl border border-tea-sand shadow-sm p-6">
+                    <h2 class="font-bold text-tea-brown flex items-center gap-2 mb-4"><i data-lucide="trophy" class="w-4 h-4 text-tea-matcha"></i><span>เมนูขายดี Top 5</span></h2>
+                    <div id="top-items" class="space-y-3 text-sm"></div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-tea-sand shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-tea-sand flex items-center justify-between bg-tea-cream/40">
+                    <h2 class="font-bold text-tea-brown flex items-center gap-2"><i data-lucide="history" class="w-4 h-4 text-tea-matcha"></i><span>รายการบิล</span></h2>
+                    <span class="text-xs text-tea-brownLight">คลิกที่แถวเพื่อดูใบเสร็จ</span>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="border-b border-tea-sand text-xs font-semibold text-tea-brownLight uppercase bg-tea-cream/30">
+                                <th class="py-3.5 px-6">เลขที่บิล</th>
+                                <th class="py-3.5 px-4">เวลา</th>
+                                <th class="py-3.5 px-4">ประเภท</th>
+                                <th class="py-3.5 px-4">จำนวน</th>
+                                <th class="py-3.5 px-4">ชำระโดย</th>
+                                <th class="py-3.5 px-4 text-right">ยอดสุทธิ</th>
+                                <th class="py-3.5 px-6 text-center">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="history-table-body" class="divide-y divide-tea-sand text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Customize -->
+    <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-tea-sand">
+            <div class="px-6 py-4 bg-tea-cream border-b border-tea-sand flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <div id="custom-modal-icon" class="w-11 h-11 rounded-xl bg-tea-matchaLight text-tea-matcha flex items-center justify-center"></div>
+                    <div>
+                        <h3 id="custom-modal-title" class="text-lg font-bold text-tea-brown">ชื่อเมนู</h3>
+                        <p id="custom-modal-baseprice" class="text-xs font-semibold text-tea-matcha">ราคาเริ่มต้น 0 ฿</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeCustomModal()" class="w-9 h-9 rounded-xl bg-white hover:bg-tea-sand text-tea-brown flex items-center justify-center transition-colors cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="p-6 overflow-y-auto space-y-6 flex-1">
+                <div id="drink-options-container" class="space-y-6">
+                    <div>
+                        <label class="text-xs font-bold uppercase tracking-wider text-tea-brownLight mb-2.5 flex items-center gap-1.5"><i data-lucide="maximize-2" class="w-3.5 h-3.5 text-tea-matcha"></i><span>เลือกขนาดแก้ว (Size)</span></label>
+                        <div class="grid grid-cols-3 gap-2.5" id="size-options"></div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold uppercase tracking-wider text-tea-brownLight mb-2.5 flex items-center gap-1.5"><i data-lucide="droplets" class="w-3.5 h-3.5 text-tea-matcha"></i><span>ระดับความหวาน (Sweetness)</span></label>
+                        <div class="grid grid-cols-5 gap-2" id="sweetness-options"></div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold uppercase tracking-wider text-tea-brownLight mb-2.5 flex items-center gap-1.5"><i data-lucide="snowflake" class="w-3.5 h-3.5 text-tea-matcha"></i><span>ระดับน้ำแข็ง (Ice Level)</span></label>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="ice-options"></div>
+                    </div>
+                    <div>
+                        <label class="text-xs font-bold uppercase tracking-wider text-tea-brownLight mb-2.5 flex items-center gap-1.5"><i data-lucide="layers" class="w-3.5 h-3.5 text-tea-matcha"></i><span>เลือกท็อปปิ้ง (เลือกได้หลายอย่าง)</span></label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="topping-options"></div>
+                    </div>
+                </div>
+                <div>
+                    <label for="custom-note" class="text-xs font-bold uppercase tracking-wider text-tea-brownLight mb-2 flex items-center gap-1.5"><i data-lucide="message-square" class="w-3.5 h-3.5 text-tea-matcha"></i><span>หมายเหตุเพิ่มเติม (ถ้ามี)</span></label>
+                    <input id="custom-note" type="text" placeholder="เช่น ไม่รับหลอด, ใส่ถุงแยก..." class="w-full px-3.5 py-2.5 bg-tea-cream/50 border border-tea-sand rounded-xl text-sm text-tea-brown focus:outline-none focus:border-tea-matcha select-text">
+                </div>
+            </div>
+
+            <div class="px-6 py-4 bg-tea-cream border-t border-tea-sand flex items-center justify-between gap-4 shrink-0">
+                <div class="flex items-center gap-3 bg-white border border-tea-sand rounded-xl p-1">
+                    <button type="button" onclick="changeCustomQty(-1)" class="w-9 h-9 rounded-lg hover:bg-tea-cream text-tea-brown flex items-center justify-center transition-colors cursor-pointer"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                    <span id="custom-qty" class="font-mono font-bold text-base w-6 text-center">1</span>
+                    <button type="button" onclick="changeCustomQty(1)" class="w-9 h-9 rounded-lg hover:bg-tea-cream text-tea-brown flex items-center justify-center transition-colors cursor-pointer"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                </div>
+                <button type="button" onclick="confirmAddToCart()" class="flex-1 bg-tea-matcha hover:bg-tea-matchaDark text-white font-semibold py-3 px-5 rounded-xl shadow-md shadow-tea-matcha/20 flex items-center justify-between transition-all cursor-pointer">
+                    <span>เพิ่มลงรายการสั่งซื้อ</span>
+                    <span id="custom-total-price" class="font-mono font-bold">0 ฿</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Payment -->
+    <div id="payment-modal" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl border border-tea-sand max-h-[95vh] overflow-y-auto">
+            <div class="px-6 py-4 bg-tea-cream border-b border-tea-sand flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-tea-matcha text-white flex items-center justify-center"><i data-lucide="wallet" class="w-5 h-5"></i></div>
+                    <h3 class="text-lg font-bold text-tea-brown">ชำระเงิน (Payment)</h3>
+                </div>
+                <button type="button" onclick="closePaymentModal()" class="w-9 h-9 rounded-xl bg-white hover:bg-tea-sand text-tea-brown flex items-center justify-center transition-colors cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+
+            <div class="p-6 space-y-5">
+                <div class="bg-tea-matchaLight/70 border border-tea-matcha/20 rounded-2xl p-4 text-center">
+                    <p class="text-xs font-semibold text-tea-matcha uppercase tracking-wider">ยอดสุทธิที่ต้องชำระ</p>
+                    <p id="pay-grand-total" class="text-3xl font-bold font-mono text-tea-matcha mt-1">0.00 ฿</p>
+                </div>
+
+                <div>
+                    <label class="text-xs font-bold uppercase tracking-wider text-tea-brownLight mb-2 block">เลือกวิธีการชำระเงิน</label>
+                    <div class="grid grid-cols-3 gap-2.5">
+                        <button type="button" id="pay-method-cash" onclick="selectPaymentMethod('Cash')" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer"><i data-lucide="banknote" class="w-5 h-5"></i><span>เงินสด (Cash)</span></button>
+                        <button type="button" id="pay-method-qr" onclick="selectPaymentMethod('PromptPay QR')" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer"><i data-lucide="qr-code" class="w-5 h-5"></i><span>QR PromptPay</span></button>
+                        <button type="button" id="pay-method-card" onclick="selectPaymentMethod('Credit/Debit Card')" class="flex flex-col items-center justify-center gap-1.5 p-3 rounded-xl border text-xs font-semibold transition-all cursor-pointer"><i data-lucide="credit-card" class="w-5 h-5"></i><span>บัตรเครดิต/เดบิต</span></button>
+                    </div>
+                </div>
+
+                <div id="pay-section-cash" class="space-y-4">
+                    <div>
+                        <label for="cash-received" class="text-xs font-bold text-tea-brown mb-1.5 block">จำนวนเงินที่รับมา (บาท)</label>
+                        <input id="cash-received" type="number" min="0" step="any" placeholder="0.00" oninput="calculateChange()"
+                            class="w-full px-4 py-3 bg-tea-cream/60 border border-tea-sand rounded-xl text-xl font-bold font-mono text-tea-brown focus:outline-none focus:border-tea-matcha select-text">
+                    </div>
+                    <div class="grid grid-cols-5 gap-2">
+                        <button type="button" onclick="setExactCash()" class="py-2 bg-tea-sand/70 hover:bg-tea-sand text-tea-brown rounded-lg text-xs font-semibold transition-colors cursor-pointer">พอดี</button>
+                        <button type="button" onclick="addQuickCash(20)" class="py-2 bg-tea-sand/70 hover:bg-tea-sand text-tea-brown rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer">+20</button>
+                        <button type="button" onclick="addQuickCash(100)" class="py-2 bg-tea-sand/70 hover:bg-tea-sand text-tea-brown rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer">+100</button>
+                        <button type="button" onclick="addQuickCash(500)" class="py-2 bg-tea-sand/70 hover:bg-tea-sand text-tea-brown rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer">+500</button>
+                        <button type="button" onclick="addQuickCash(1000)" class="py-2 bg-tea-sand/70 hover:bg-tea-sand text-tea-brown rounded-lg text-xs font-mono font-semibold transition-colors cursor-pointer">+1,000</button>
+                    </div>
+                    <div class="flex items-center justify-between bg-tea-cream p-3.5 rounded-xl border border-tea-sand">
+                        <span class="text-sm font-semibold text-tea-brown">เงินทอน (Change)</span>
+                        <span id="cash-change" class="text-xl font-bold font-mono text-tea-matcha">0.00 ฿</span>
+                    </div>
+                </div>
+
+                <div id="pay-section-qr" class="hidden bg-tea-cream/60 border border-tea-sand rounded-2xl p-5 text-center space-y-3">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-900 text-white text-xs font-semibold"><i data-lucide="scan-line" class="w-3.5 h-3.5"></i><span>THAI QR PAYMENT</span></div>
+                    <div class="w-40 h-40 mx-auto bg-white p-3 rounded-xl border border-tea-sand shadow-sm flex items-center justify-center">
+                        <svg viewBox="0 0 100 100" class="w-full h-full text-tea-brown" fill="currentColor">
+                            <rect x="10" y="10" width="25" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="6"/><rect x="17" y="17" width="11" height="11" rx="1"/>
+                            <rect x="65" y="10" width="25" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="6"/><rect x="72" y="17" width="11" height="11" rx="1"/>
+                            <rect x="10" y="65" width="25" height="25" rx="3" fill="none" stroke="currentColor" stroke-width="6"/><rect x="17" y="72" width="11" height="11" rx="1"/>
+                            <rect x="44" y="12" width="12" height="6"/><rect x="44" y="24" width="6" height="12"/>
+                            <rect x="12" y="44" width="14" height="6"/><rect x="32" y="44" width="16" height="12"/>
+                            <rect x="56" y="44" width="12" height="6"/><rect x="74" y="44" width="14" height="12"/>
+                            <rect x="44" y="64" width="12" height="12"/><rect x="64" y="64" width="10" height="24"/><rect x="80" y="74" width="10" height="14"/>
+                        </svg>
+                    </div>
+                    <p class="text-xs text-tea-brown font-medium">QR ตัวอย่างสำหรับสาธิต — เชื่อมต่อ PromptPay จริงได้ใน <code class="font-mono">app.js</code></p>
+                    <p class="text-[11px] text-tea-brownLight">สแกน QR Code เพื่อชำระเงินตามยอดที่ระบุ</p>
+                </div>
+
+                <div id="pay-section-card" class="hidden bg-tea-cream/60 border border-tea-sand rounded-2xl p-6 text-center space-y-2">
+                    <div class="w-12 h-12 rounded-full bg-tea-matchaLight text-tea-matcha flex items-center justify-center mx-auto"><i data-lucide="nfc" class="w-6 h-6"></i></div>
+                    <p class="text-sm font-bold text-tea-brown">แตะบัตรหรือเสียบบัตรที่เครื่อง EDC</p>
+                    <p class="text-xs text-tea-brownLight">รองรับ Visa, Mastercard, JCB และ Apple Pay / Google Pay</p>
+                </div>
+
+                <button id="confirm-payment-btn" type="button" onclick="processPayment()"
+                    class="w-full py-3.5 px-5 rounded-xl bg-tea-matcha hover:bg-tea-matchaDark disabled:bg-slate-300 disabled:cursor-not-allowed text-white font-semibold text-base shadow-lg shadow-tea-matcha/25 flex items-center justify-center gap-2 transition-all cursor-pointer">
+                    <i data-lucide="printer" class="w-5 h-5"></i><span>ยืนยันการชำระเงินและพิมพ์ใบเสร็จ</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Receipt -->
+    <div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-tea-cream rounded-2xl max-w-sm w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-tea-sand">
+            <div class="overflow-y-auto p-5 flex-1">
+                <div id="receipt-printable" class="bg-white p-6 rounded-xl shadow-sm border border-slate-200 font-mono text-xs text-slate-800 space-y-4 relative">
+                    <div id="rec-void-banner" class="hidden absolute top-24 right-4 void-stamp font-bold text-lg px-3 py-1 rounded-md bg-white/80">VOID</div>
+                    <div class="text-center border-b border-dashed border-slate-300 pb-4 space-y-1">
+                        <div class="w-10 h-10 rounded-full bg-tea-matcha text-white flex items-center justify-center mx-auto mb-2"><i data-lucide="cup-soda" class="w-5 h-5"></i></div>
+                        <h4 class="text-base font-bold font-sans text-tea-brown tracking-tight">YES TEA CAFE</h4>
+                        <p class="text-[11px] text-slate-500 font-sans">สาขาสยามสแควร์ โทร. 02-888-9999</p>
+                        <p class="text-[10px] text-slate-400">TAX ID: 0105569001234</p>
+                    </div>
+                    <div class="border-b border-dashed border-slate-300 pb-3 space-y-1 text-[11px]">
+                        <div class="flex justify-between"><span class="text-slate-500">เลขที่บิล:</span><span id="rec-order-no" class="font-bold">#001</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">วันที่/เวลา:</span><span id="rec-datetime">-</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">ประเภท:</span><span id="rec-type" class="font-semibold">Dine-in</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">พนักงาน:</span><span>Admin</span></div>
+                    </div>
+                    <div id="rec-items" class="border-b border-dashed border-slate-300 pb-3 space-y-2.5"></div>
+                    <div class="border-b border-dashed border-slate-300 pb-3 space-y-1 text-[11px]">
+                        <div class="flex justify-between"><span class="text-slate-500">ยอดรวมย่อย:</span><span id="rec-subtotal">0.00</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">ส่วนลด:</span><span id="rec-discount">-0.00</span></div>
+                        <div class="flex justify-between"><span class="text-slate-500">VAT (7%):</span><span id="rec-vat">0.00</span></div>
+                        <div class="flex justify-between text-sm font-bold pt-1 text-slate-900"><span>ยอดสุทธิ:</span><span id="rec-total">0.00 ฿</span></div>
+                    </div>
+                    <div class="space-y-1 text-[11px]">
+                        <div class="flex justify-between"><span class="text-slate-500">ชำระโดย:</span><span id="rec-method" class="font-semibold">Cash</span></div>
+                        <div id="rec-cash-rows" class="space-y-1">
+                            <div class="flex justify-between"><span class="text-slate-500">รับเงินมา:</span><span id="rec-received">0.00</span></div>
+                            <div class="flex justify-between font-bold"><span>เงินทอน:</span><span id="rec-change">0.00</span></div>
+                        </div>
+                    </div>
+                    <div class="text-center pt-3 border-t border-dashed border-slate-300 space-y-1 font-sans">
+                        <p class="font-semibold text-tea-matcha text-xs">ขอบคุณที่ใช้บริการ Yes Tea</p>
+                        <p class="text-[10px] text-slate-400">Have a wonderful tea time!</p>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 bg-white border-t border-tea-sand grid grid-cols-2 gap-3 shrink-0">
+                <button type="button" onclick="window.print()" class="py-2.5 px-4 rounded-xl border border-tea-sand bg-tea-cream hover:bg-tea-sand text-tea-brown font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"><i data-lucide="printer" class="w-4 h-4"></i><span>พิมพ์ใบเสร็จ</span></button>
+                <button type="button" onclick="closeReceiptModal()" class="py-2.5 px-4 rounded-xl bg-tea-matcha hover:bg-tea-matchaDark text-white font-semibold text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer"><i data-lucide="check-circle-2" class="w-4 h-4"></i><span>ปิด / ออเดอร์ใหม่</span></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] hidden items-center gap-2.5 bg-tea-brown text-white px-4 py-2.5 rounded-xl shadow-xl text-sm font-medium">
+        <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-message">เพิ่มรายการเรียบร้อยแล้ว</span>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
